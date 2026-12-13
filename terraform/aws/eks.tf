@@ -62,7 +62,9 @@ module "eks" {
 
 resource "aws_eks_pod_identity_association" "lb_controller" {
   cluster_name    = var.cluster_name
-  namespace       = var.name_space
+  namespace       = var.namespace
   service_account = var.lb_controller_service_account_name
   role_arn        = aws_iam_role.eks_pod_identity_lb_controller_role.arn
+
+  depends_on = [ module.eks ]
 }

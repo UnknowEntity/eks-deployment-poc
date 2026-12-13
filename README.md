@@ -5,19 +5,46 @@ and deploying the `hello-world-go` application.
 
 ## Prerequisites
 
-Install the tools for the setup method you plan to use:
+Install the tools used to develop and deploy services:
 
 - [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
-- [eksctl](https://docs.aws.amazon.com/eks/latest/eksctl/installation.html) (manual setup only)
 - [Kubernetes tools](https://kubernetes.io/docs/tasks/tools/)
-- [Helm](https://helm.sh/docs/intro/install/) (required for manual setup; optional for Terraform)
-- [Terraform](https://developer.hashicorp.com/terraform/install) (Terraform setup only)
+- [Helm](https://helm.sh/docs/intro/install/)
+- [Terraform](https://developer.hashicorp.com/terraform/install)
+- [Python 3.13+](https://www.python.org/downloads/) and
+  [uv](https://docs.astral.sh/uv/) for the tooling CLI
 
 Install a container tool to build and push the application image. Choose one:
 
 - [Docker Engine](https://docs.docker.com/engine/install/)
 - [Docker Desktop for Windows](https://docs.docker.com/desktop/setup/install/windows-install/) (optional)
 - [Podman Desktop](https://podman-desktop.io/docs/installation)
+
+## Creating a service
+
+Create a new service from the repository's tooling CLI:
+
+```bash
+cd tooling
+uv sync
+uv run python main.py init <service-name>
+```
+
+The CLI creates the service under `modules/<service-name>`. See the
+[tooling guide](tooling/README.md) for configuration requirements.
+The [`hello-world` module](modules/hello-world/) is an example you can use as
+a reference.
+
+Each service has three main folders, all identified by its `metadata.yaml`:
+
+- `src/` contains the service code and `Dockerfile` used to package it.
+- `deployment/` contains the Argo CD deployment definition and `helm/`
+  configuration.
+- `terraform/` declares service-specific resources, such as S3 buckets or SES
+  configuration.
+
+`metadata.yaml` is the single source of truth for service identity across these
+folders.
 
 ### Using Podman Desktop and Podman in WSL
 
@@ -50,29 +77,26 @@ sudo chmod +x /usr/local/bin/podman
 podman version
 ```
 
-## Setup & Cleanup
+## Infrastructure
 
-Choose either the manual or Terraform approach for creating the infrastructure.
-The shared guide covers both approaches, explains IRSA and EKS Pod Identity, and
-includes cleanup checks and warnings about removing LoadBalancer Services before
-tearing down the cluster.
+- The root [`terraform/`](terraform/) configuration manages project-wide
+  application infrastructure, such as the EKS cluster.
+- [`terraform-modules/`](terraform-modules/) contains reusable Terraform
+  modules that services can use to declare resources consistently and
+  reliably.
 
-See the [Setup and Cleanup guide](docs/setup-and-cleanup.md).
+See the [Terraform setup guide](docs/terraform-setup.md).
 
-## CI
+## TODO
 
-A GitHub Actions workflow builds the image, pushes it to ECR, and updates
-`deployment.yaml`. Its AWS resources (ECR repository and OIDC role) are created
-by the lightweight `terraform-ci/` configuration, separate from the EKS stack
-in `terraform/`, so you can run and debug CI cheaply.
-
-The workflow also needs a GitHub environment and a GitHub App for the commit
-bot. See the [CI guide](docs/ci.md) for setup.
-
-## Deployment
-
-Once the cluster and ECR repository are ready, follow the application deployment
-guide to generate and apply the Secret, push an image, update `deployment.yaml`,
-and deploy the application.
-
-See the [Application Deployment guide](docs/deployment.md).
+- Add reusable GitHub Actions workflows to run `terraform fmt`, package each
+  service with Docker, push the image to its ECR repository, and write the new
+  image reference to a Helm values file.
+- Use a YAML template and reusable Terraform local-file module to generate a
+  resource inventory containing resource names and ARNs for services to
+  reference when requesting permissions in their own Terraform. Include each
+  service's ECR details so its workflow can push images and update the Helm
+  values file.
+  For example, a service could reference another service's SQS queue ARN to
+  request `sqs:SendMessage` permission, allowing it to send messages for the
+  owning service to consume and process.

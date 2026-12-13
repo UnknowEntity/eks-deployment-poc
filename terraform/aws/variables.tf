@@ -5,10 +5,17 @@ variable "provider_assume_role_arn" {
   sensitive = true
 }
 
+
 variable "admin_cidrs" {
   type        = list(string)
   description = "CIDRs allowed to access the EKS API"
   sensitive   = true
+}
+
+variable "github_oidc_provider_url" {
+  type = string
+  description = "The URL of the GitHub OIDC provider"
+  sensitive = false
 }
 
 # EKS
@@ -18,7 +25,7 @@ variable "cluster_name" {
   sensitive = false
 }
 
-variable "name_space" {
+variable "namespace" {
   type = string
   description = "The namespace for the EKS resources"
   sensitive = false

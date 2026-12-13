@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: "${application_name}"
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: ${repo_url}
+    targetRevision: ${target_revision}
+    path: modules/${application_name}/deployment/helm
+    helm:
+      valueFiles:
+        - ../../metadata.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: "${application_name}"
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

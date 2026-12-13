@@ -1,0 +1,15 @@
+git:
+  repository_url: "https://github.com/your-repo.git"
+  repository_target_revision: "main"
+  openid_connect_provider_url: "https://your-oidc-provider-url"
+  environment_name: "main"
+
+infrastructure:
+  region: "your-aws-region"
+  cluster_name: "your-cluster-name"
+  namespace: "your-namespace"
+  tags:
+    GithubRepo: "eks-deployment-poc"
+    GithubOrg: "UnknowEntity"
+    Project: "eks-deployment-poc"
+    ManagedBy: "Terraform"

@@ -1,0 +1,7 @@
+provider_assume_role_arn = "${PROVIDER_ASSUME_ROLE_ARN}"
+region                  = "${REGION}"
+aws_profile             = "${AWS_PROFILE}"
+github_username          = "${GITHUB_USERNAME}"
+github_user_id           = "${GITHUB_USER_ID}"
+github_repository        = "${GITHUB_REPOSITORY}"
+github_repository_id     = "${GITHUB_REPOSITORY_ID}"

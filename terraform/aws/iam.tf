@@ -1,3 +1,13 @@
+# IAM resources for GitHub OIDC
+resource "aws_iam_openid_connect_provider" "github" {
+  url = var.github_oidc_provider_url
+
+  client_id_list = [
+    "sts.amazonaws.com",
+  ]
+}
+
+
 # Policy principal for the Load Balancer Controller IAM role
 data "aws_iam_policy_document" "assume_role" {
   statement {

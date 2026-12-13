@@ -12,3 +12,7 @@ tfplan.txt
 
 *.backup
 *.tfstate
+
+.env
+
+__pycache__/

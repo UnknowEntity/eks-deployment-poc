@@ -1,49 +1,9 @@
-# Setup and Cleanup
+# Cleanup Checks
 
-This guide introduces the two ways to set up the EKS environment in this
-repository and provides shared checks for cleaning it up. Choose one setup
-method:
-
-## Setup approaches
-
-### Manual
-
-The manual approach uses AWS and Kubernetes command-line tools to create and
-configure resources step by step. It is useful for learning how the EKS
-components fit together and for seeing the effect of each operation. The
-[`manual setup guide`](manual-setup.md) uses the `eksctl` cluster configuration
-in `manual_setup`.
-
-### Terraform
-
-The Terraform approach declares infrastructure as code and uses Terraform to
-create and manage the resources. It makes the infrastructure repeatable and
-provides a plan to review before applying changes. See the
-[`Terraform setup guide`](terraform-setup.md) for variable configuration,
-planning, applying, and destroying the infrastructure.
-
-The ECR repository and GitHub Actions role are managed separately by
-`terraform-ci/`, so CI can run without the EKS cluster. See the
-[CI guide](ci.md).
-
-## Workload access to AWS: IRSA or EKS Pod Identity
-
-Kubernetes workloads that call AWS services need AWS credentials. This
-repository demonstrates two ways to associate an IAM role with a Kubernetes
-ServiceAccount:
-
-- **IRSA (IAM Roles for Service Accounts)** uses the cluster's OIDC identity
-  provider and a ServiceAccount annotation to let a workload assume an IAM
-  role.
-- **EKS Pod Identity** uses the EKS Pod Identity Agent and an association
-  between a cluster, namespace, ServiceAccount, and IAM role.
-
-These are alternative mechanisms for providing workload credentials; they are
-not two steps that need to be enabled together. In this repository, the manual
-AWS Load Balancer Controller instructions use IRSA, while the Terraform
-configuration sets up EKS Pod Identity for that controller.
-
-## Shared cleanup checks
+Use the [Terraform setup guide](terraform-setup.md) to plan and destroy
+Terraform-managed infrastructure. Service-specific resources are managed from
+each service's `modules/<service>/terraform/` directory. After teardown, use
+these checks to identify AWS resources that remain and may still incur charges.
 
 Review resources after cleanup and remove any that remain to avoid ongoing AWS
 charges. Set `<region>` to the AWS region used by the cluster.
@@ -77,16 +37,15 @@ aws eks list-clusters \
   --region <region>
 ```
 
-Check for ECR repositories. The repository managed by `terraform-ci/` is
-expected to remain after the cluster is destroyed; destroy that stack
-separately when CI is no longer needed:
+Check for ECR repositories and confirm whether each is still needed before
+removing it:
 
 ```bash
 aws ecr describe-repositories \
   --region <region>
 ```
 
-### Remove LoadBalancer Services before deleting the cluster
+## Remove LoadBalancer Services before deleting the cluster
 
 Before deleting an EKS cluster, find and remove every Kubernetes Service with
 `type: LoadBalancer`. Each Service may own an AWS load balancer, such as an NLB.
@@ -135,4 +94,4 @@ VPC
 ```
 
 After resources have finished deleting, run the checks above again and review
-any remaining resources for manual cleanup.
+any remaining resources.

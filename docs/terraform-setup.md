@@ -1,12 +1,13 @@
 # Terraform Setup
 
-This guide uses the Terraform configuration in `terraform/` to create and
-manage the EKS environment. In this repository, Terraform installs the AWS
-Load Balancer Controller and configures EKS Pod Identity for its ServiceAccount.
+This guide uses the root `terraform/` configuration to create and manage
+project-wide infrastructure, including EKS. Service-specific resources are
+managed from `modules/<service>/terraform/`; reusable Terraform components live
+in `terraform-modules/`.
 
-The ECR repository and the GitHub Actions OIDC role are **not** part of this
-configuration. They live in `terraform-ci/` so CI can run without the cost of
-the cluster. Apply `terraform-ci/` first; see the [CI guide](ci.md).
+The root configuration reads project settings from
+[`config/project.config.yaml`](../config/project.config.yaml). Fill in its
+placeholder values before running Terraform.
 
 ## Prerequisites
 
@@ -51,10 +52,8 @@ account configuration. Keep it, Terraform state, and saved plan files private.
 
 ## Standard Terraform workflow
 
-Use this workflow for every change to `terraform/` and `terraform-ci/`, run from
-the directory of the stack you are changing. Terraform is run locally and
-deliberately, rather than from CI, because changes are infrequent and you keep
-full control over what is applied.
+Run this workflow from the directory of the Terraform stack you are changing.
+Review the plan carefully before applying it.
 
 1. Initialize providers and modules:
 
@@ -88,15 +87,11 @@ full control over what is applied.
    terraform apply tfplan
    ```
 
-7. After the change is applied and working, format the code and commit:
+7. Format the Terraform files:
 
    ```bash
    terraform fmt
-   git add . && git commit
    ```
-
-Formatting comes last on purpose: it avoids churn while you iterate, and it only
-changes whitespace in code you have already proven works.
 
 `tfplan` and `tfplan.txt` are gitignored but can contain sensitive values. Do not
 share them, and delete them once the plan has been applied. If the configuration
@@ -104,33 +99,34 @@ changes after planning, create a new plan instead of applying the old one.
 
 ## Connect to the cluster
 
-The Terraform configuration names the cluster `basic-cluster` and defaults to
-region `ap-southeast-1`. Set up `kubectl` access using the profile configured in
-`terraform.tfvars`:
+Set up `kubectl` access using the cluster name from
+`config/project.config.yaml` and the AWS settings from `terraform.tfvars`:
 
 ```bash
 aws eks update-kubeconfig \
-  --region ap-southeast-1 \
-  --name basic-cluster \
+  --region <region> \
+  --name <cluster-name> \
   --profile <aws_profile> \
   --role-arn <provider_assume_role_arn>
 ```
 
-Replace the placeholders with the values from `terraform.tfvars`, then verify
-access:
+Replace the placeholders with the cluster name from
+`config/project.config.yaml` and the AWS settings from `terraform.tfvars`, then
+verify access:
 
 ```bash
 kubectl get nodes
 ```
 
-After setup, follow the [application deployment guide](deployment.md) to
-generate the application Secret, push an image, and deploy the application.
+Services are deployed through their Argo CD definition in
+`modules/<service>/deployment/deployment.yaml` and Helm chart under
+`modules/<service>/deployment/helm/`.
 
 ## Cleanup with Terraform destroy
 
 Before destroying the infrastructure, delete any application
 `LoadBalancer` Services and wait until their AWS load balancers have been
-removed. Follow the [shared cleanup checks](setup-and-cleanup.md#shared-cleanup-checks).
+removed. Follow the [cleanup checks](setup-and-cleanup.md#cleanup-checks).
 A remaining load balancer can block or stall cleanup of dependent networking
 resources.
 
@@ -149,9 +145,7 @@ If the plan is expected, destroy the Terraform-managed infrastructure:
 terraform apply tfplan
 ```
 
-Review the plan before applying. This removes
-Terraform-managed resources, including the EKS cluster, VPC, NAT Gateway,
-and controller resources. The ECR repository and CI role are managed by
-`terraform-ci/` and are untouched; destroy them separately from that directory
-(this also deletes the images) when you no longer need CI. Run the shared
-cleanup checks afterward and review any AWS resources that remain.
+Review the plan before applying. This removes the resources managed by the
+root Terraform stack. Destroy service-specific stacks separately when their
+resources are no longer needed. Run the [cleanup checks](setup-and-cleanup.md)
+afterward and review any AWS resources that remain.
